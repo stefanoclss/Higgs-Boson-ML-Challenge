@@ -2,7 +2,7 @@
 
 [![Autonomous Synthesis](https://img.shields.io/badge/Synthesized%20By-sovLoop%20(Stealth)-0A66C2?style=for-the-badge)](#how-this-pipeline-was-built)
 [![Foundation LLM](https://img.shields.io/badge/Model-qwen3.5%3A9b-111827?style=for-the-badge)](#how-this-pipeline-was-built)
-[![Validation](https://img.shields.io/badge/5--Fold%20OOF-AMS%203.55344-059669?style=for-the-badge)](#verified-validation-benchmark)
+[![Validation](https://img.shields.io/badge/5--Fold%20OOF-AMS%203.67252-059669?style=for-the-badge)](#verified-validation-benchmark)
 [![Security](https://img.shields.io/badge/Zero--Pickle-CWE--502%20Compliant-374151?style=for-the-badge)](#governance--production-guarantees)
 [![Kaggle Public Notebook](https://img.shields.io/badge/Kaggle%20Notebook-Public%20Kernel-20BEFF?style=for-the-badge)](https://www.kaggle.com/code/stefanoclss/higgs-boson-machine-learning-challenge)
 [![Kaggle Challenge](https://img.shields.io/badge/Challenge-Benchmark-0284C7?style=for-the-badge)](https://www.kaggle.com/competitions/higgs-boson)
@@ -14,7 +14,7 @@
 
 ## Executive Overview
 
-Predict `target` (binary classification) across `91` structured predictors on `higgs-boson` under strict leak-free 5-fold out-of-fold validation to maximize `AMS`.
+Predict `target` (binary classification) across `88` structured predictors on `higgs-boson` under strict leak-free 5-fold out-of-fold validation to maximize `AMS`.
 
 Production data science teams need pipelines that are not only accurate, but **readable, explainable, and maintainable**. Every transformation in this repository is organized by pipeline topology stage (`preprocessing`, `feature_engineering`, `objective`, `models`, `postprocess`) and validated incrementally via **sovLoop** (operating in private stealth mode).
 
@@ -36,9 +36,9 @@ Production data science teams need pipelines that are not only accurate, but **r
 | **Challenge / Dataset** | **Higgs Boson ML Challenge - 4-Vector Physics & Neyman-Pearson Pure-RSI** (`higgs-boson`) |
 | **Target Variable (`y`)** | `target` (`binary_classification`) |
 | **Evaluation KPI** | `AMS` (Higher is better) |
-| **Baseline 5-Fold OOF Score** | `2.82373` |
-| **Champion 5-Fold OOF Score** | **`3.55344`** (`+0.72971` verified lift vs. baseline) |
-| **Cross-Fold Stability (Std. Dev.)** | `±0.03368` across `5` strict folds |
+| **Baseline 5-Fold OOF Score** | `2.16439` |
+| **Champion 5-Fold OOF Score** | **`3.67252`** (`+1.50813` verified lift vs. baseline) |
+| **Cross-Fold Stability (Std. Dev.)** | `±0.05703` across `5` strict folds |
 | **Synthesis LLM** | `qwen3.5:9b` (via **sovLoop**) |
 
 ---
@@ -49,8 +49,9 @@ Every individual model inside the unrestricted ensemble is benchmarked independe
 
 | Model Family (`key`) | Standalone Val Score | Mean Fold Fit | Mean Fold Inference | Ensemble Weight | Deployment Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Optuna LightGBM** (`lgbm`) | `1.50009 ± 0.10841` | `21235.9 ms` | `369.94 ms` | `49.3%` | `Best Solo Accuracy` |
-| **CatBoost Symmetric** (`catboost`) | `1.49017 ± 0.13177` | `31110.5 ms` | `158.69 ms` | `50.7%` | `Fastest Low-Latency` |
+| **Optuna LightGBM** (`lgbm`) | `1.49907 ± 0.01603` | `23649.5 ms` | `828.49 ms` | `37.8%` | `Best Solo Accuracy` |
+| **Optuna XGBoost** (`xgb`) | `1.49393 ± 0.01696` | `23344.9 ms` | `256.98 ms` | `47.7%` | `Active Ensemble Member` |
+| **CatBoost Symmetric** (`catboost`) | `1.47857 ± 0.02389` | `37964.2 ms` | `159.28 ms` | `14.5%` | `Fastest Low-Latency` |
 
 ---
 
@@ -60,8 +61,8 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 
 | Iteration | Module Evolved | Active Synthesis Operations | 5-Fold OOF `AMS` | Lift | Engineering Rationale |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Gen 0** | `scaffold` | Baseline initialization | `2.82373` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
-| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned` | `3.55344` | `+0.72971` | [Reference Blueprint `higgs_boson_ams_gold`] Higgs Boson ML Challenge — 4-Vector Collider Kinematics + Collinear Ditau Mass + AMS-Calibrated GBDT/Neural... |
+| **Gen 0** | `scaffold` | Baseline initialization | `2.16439` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
+| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned`, `xgb_optuna_tuned` | `3.67252` | `+1.50813` | [Reference Blueprint `higgs_boson_ams_gold`] Higgs Boson ML Challenge — 4-Vector Collider Kinematics + Collinear Ditau Mass + AMS-Calibrated GBDT/Neural... |
 
 ---
 
@@ -69,13 +70,13 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 
 ```mermaid
 flowchart LR
-    DATA["Raw Data (91 predictors)"] --> SPLIT["5-Fold CV Split"]
+    DATA["Raw Data (88 predictors)"] --> SPLIT["5-Fold CV Split"]
     SPLIT --> PRE["1. Preprocessing: median_impute, missing_indicators"]
     PRE --> FEAT["2. Features: row_summary_stats"]
     FEAT --> OBJ["3. Objective: standard_task_loss"]
-    OBJ --> M0["4. Ensemble: Optuna LightGBM (49%) + CatBoost Symmetric (51%)"]
+    OBJ --> M0["4. Ensemble: Optuna LightGBM (38%) + Optuna XGBoost (48%) + CatBoost Symmetric (15%)"]
     M0 --> POST["5. Post-Processing: ams_signal_threshold"]
-    POST --> OUT["5-Fold OOF & Holdout (AMS = 3.55344)"]
+    POST --> OUT["5-Fold OOF & Holdout (AMS = 3.67252)"]
 ```
 
 | Deliverable | Role in Production Workflow |
